@@ -100,7 +100,7 @@ jobs:
               fi
               TAG="icebreaker-wireless-v${VER}"
               API="https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}"
-              # The container has no curl (that made every run publish over the current release, 2026-11-21 and
+              # curl gave no answer in this container (so every run published over the current release, 2026-11-21 and
               # 2026-12-24), so python asks. Publish only when GitHub says plainly the release is not there (404).
               CODE="$(API="$API" python3 -c 'import os,urllib.request as u,urllib.error as e
           try: print(u.urlopen(u.Request(os.environ["API"],headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"]})).status)
