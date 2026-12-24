@@ -1,0 +1,24 @@
+name: Restore Icebreaker Wireless 1.0.3
+# One use (2026-12-24): a build-only run of firmware.yml overwrote the 1.0.3 file with a newer, untested build. The
+# file 1.0.3 was published with is byte for byte the one on the 1.0.2 release (SHA-256 below), so it is copied back.
+on:
+  push:
+    branches: ['claude/review-uberconfigurator-structure-DCm0C']
+    paths: ['.github/workflows/restore-wireless-1.0.3.yml']
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: 861ec4c3852168821a2822727928edc2cce449264db82d7640662b58d4d251d0
+    steps:
+      - run: |
+          set -euo pipefail
+          gh release download icebreaker-wireless-v1.0.2 -p icebreaker_wireless.uf2
+          echo "$SHA  icebreaker_wireless.uf2" | sha256sum -c
+          gh release upload icebreaker-wireless-v1.0.3 icebreaker_wireless.uf2 --clobber
+          mkdir back && gh release download icebreaker-wireless-v1.0.3 -p icebreaker_wireless.uf2 -D back
+          echo "$SHA  back/icebreaker_wireless.uf2" | sha256sum -c

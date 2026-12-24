@@ -25,7 +25,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Version tag to publish (e.g. icebreaker-wireless-v1.0.4). Leave blank for the version in VERSION.'
+        description: 'Version tag to publish (e.g. icebreaker-wireless-v1.0.4). Leave blank to build only.'
         required: false
         default: ''
       prerelease:
@@ -100,13 +100,15 @@ jobs:
               fi
               TAG="icebreaker-wireless-v${VER}"
               API="https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}"
-              CODE="$(curl -s -o /dev/null -w '%{http_code}' \
-                -H "Authorization: Bearer ${GH_TOKEN}" \
-                -H "Accept: application/vnd.github+json" "$API" 2>/dev/null || true)"
-              if [ -z "$CODE" ]; then CODE="000"; fi
-              # Only an explicit 200 (release already exists) skips publishing;
-              # 404 or any transient/non-200 falls through to publish.
-              if [ "$CODE" = "200" ]; then DO=false; else DO=true; fi
+              # The container has no curl (that made every run publish over the current release, 2026-11-21 and
+              # 2026-12-24), so python asks. Publish only when GitHub says plainly the release is not there (404).
+              CODE="$(API="$API" python3 -c 'import os,urllib.request as u,urllib.error as e
+          try: print(u.urlopen(u.Request(os.environ["API"],headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"]})).status)
+          except e.HTTPError as x: print(x.code)
+          except Exception: print("000")' || echo 000)"
+              if [ "$CODE" = "404" ]; then DO=true; else DO=false; fi
+              # A run started by hand with no tag only builds.
+              if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then DO=false; fi
               ;;
           esac
           {
