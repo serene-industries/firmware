@@ -23,6 +23,15 @@ on:
     tags:
       - 'icebreaker-wireless-v*'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Version tag to publish (e.g. icebreaker-wireless-v1.0.4). Leave blank for the version in VERSION.'
+        required: false
+        default: ''
+      prerelease:
+        description: 'Mark the release as a prerelease: the configurator offers it as BETA'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -62,6 +71,7 @@ jobs:
         id: rel
         env:
           GH_TOKEN: ${{ github.token }}
+          ASKED: ${{ github.event.inputs.publish }}
         # Runs after the build so the artifact always uploads even if this fails.
         # POSIX-sh only: this container runs `run:` steps under /bin/sh (dash),
         # which rejects `set -o pipefail` and `[[ ]]` (that was the exit-2 here),
@@ -70,6 +80,8 @@ jobs:
         run: |
           REF="${GITHUB_REF:-}"
           CODE="n/a"
+          # A tag asked for by hand is published as it stands.
+          case "$ASKED" in icebreaker-wireless-v[0-9]*) REF="refs/tags/$ASKED" ;; esac
           case "$REF" in
             refs/tags/icebreaker-wireless-v*)
               # Tag push: release exactly that tag.
@@ -114,4 +126,6 @@ jobs:
           tag_name: ${{ steps.rel.outputs.tag }}
           name: Icebreaker Wireless ${{ steps.rel.outputs.tag }}
           files: icebreaker_wireless.uf2
+          prerelease: ${{ github.event.inputs.prerelease == 'true' }}
+          target_commitish: ${{ github.sha }}
           generate_release_notes: true
